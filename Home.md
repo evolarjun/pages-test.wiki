@@ -7,10 +7,11 @@ __NEED DESCRIPTION OF WORKSHOP__
 
 
 Workshop organization
+----------------------
 - Part 1: SRA
 	+ Links to powerpoint
 	+ and/or projects
 - Part 2: NCBI Pathogen Detection
 	+ Background
 	+ Exercises
-		+ 
+		+ [Project 1:](Project-1) Use BigQuery to search MicroBIGG-E and Isolates data
