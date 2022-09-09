@@ -15,4 +15,4 @@ Workshop organization
 	+ Background
 	+ Exercises
 		+ [Project 1:](Project-1) Use BigQuery to search MicroBIGG-E and Isolates data
-		+ [Project 5:](Project-5) Look for evidence of positively selected sites in blaKPC genes
+		+ [Project 4:](Project-4) Look for evidence of positively selected sites in blaKPC genes

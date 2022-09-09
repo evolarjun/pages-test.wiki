@@ -54,9 +54,26 @@ Compare to the web interfaces for the browsers.
 - Isolates Browser: <https://www.ncbi.nlm.nih.gov/pathogens/isolates>
 - MicroBIGG-E: <https://www.ncbi.nlm.nih.gov/pathogens/microbigge>
 
+### Isolate_exceptions
+
+Isolate exceptions only appear in the [Isolates Browser](https://www.ncbi.nlm.nih.gov/pathogens/isolates/) web interface when one of the search identifiers is included in the table. An example is [SAMD00174835](https://www.ncbi.nlm.nih.gov/pathogens/isolates/#SAMD00174835). Notice that the consequence is "Not clustered", which means it is still processed for AMR gene content, but because of the failure in wgMLST "Too few wgMLST loci found" it is not compared to other E. coli.
+
+Try this query in the console and you can see the same information using BigQuery:
 
 ````sql
 SELECT *
 FROM `ncbi-pathogen-detect.pdbrowser.isolate_exceptions`
-WHERE biosample_acc = 'SAMN13264807'
+WHERE biosample_acc = 'SAMD00174835'
 ````
+
+### Isolates
+
+#### Find the AMR genes from an isolate of interest
+
+````sql
+SELECT biosample_acc, asm_acc, target_acc, mindiff, AMR_genotypes,
+    stress_genotypes, virulence_genotypes, computed_types
+FROM `ncbi-pathogen-detect.pdbrowser.isolates`
+WHERE biosample_acc = 'SAMN08848639'
+````
+
