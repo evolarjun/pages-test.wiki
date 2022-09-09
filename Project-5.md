@@ -8,7 +8,7 @@
     cd ~/project5
 
 ### Step 1b: Use BigQuery to get a list of contigs with KPC genes
-```
+```shell
 bq query --use_legacy_sql=false --max_rows 50000 '
 SELECT contig_acc, contig_url, start_on_contig, end_on_contig, strand, element_symbol
 FROM `ncbi-pathogen-detect.pdbrowser.microbigge`
@@ -20,11 +20,9 @@ AND amr_method IN ("EXACTX", "EXACTP", "ALLELEX", "ALLELEP")
 
 Lets take a look at the results
 
-```
+```shell
 head 293aa_kpc_contigs.out
 ```
-
-<span style="color:blue">
 
 ```
 +----------------------+----------------------------------------------------------------------------------------------+-----------------+---------------+--------+----------------+
@@ -38,11 +36,10 @@ head 293aa_kpc_contigs.out
 | NZ_JANVCW010000005.1 | gs://ncbi-pathogen-assemblies/Klebsiella/1409/664/NZ_JANVCW010000005.1.fna.gz                |           77234 |         78115 | +      | blaKPC-2       |
 | ABHYHV010000214.1    | gs://ncbi-pathogen-assemblies/Pseudomonas_aeruginosa/1391/196/ABHYHV010000214.1.fna.gz       |             356 |          1237 | +      | blaKPC-2       |
 ```
-</span>
 
 ### Step 1c: How many contigs are we looking at?
 
-```
+```shell
 wc -l 293aa_kpc_contigs.out
 ```
 ```
@@ -56,13 +53,11 @@ It's a large number so we have to worry a little about performance.
 
 ### Step 2: Copy contig sequences from Google Storage bucket
 
-```
+```shell
 mkdir contigs
 # copy the contig sequences from GS bucket
 time fgrep 'gs://' 293aa_kpc_contigs.out | awk '{print $4}' | gsutil -m cp -I contigs
 ```
-
-<span style="color:blue">
 
 ```
 ...
@@ -73,20 +68,19 @@ real	22m24.361s
 user	7m37.503s
 sys	1m12.552s
 ```
-</span>
 
 ## Step 3: Cut out coding sequences
 
 Because this is a large number of sequences there are some performance considerations. We'll use seqkit here because we're using it for many other steps in the process and it is fairly fast for what it does. Writing a custom script that can run this process in a highly parallel manner could speed things up considerably.
 
 ### Step 3a: Create BED file of coordinates we want to cut out
-```
+```shell
 fgrep 'gs://' 293aa_kpc_contigs.out | awk '{print $2"\t"$6-1"\t"$8"\t"$12"\t1\t"$10}' > kpc_cds.bed
 ```
 
 ### Step 4b: Reformat FASTA contig identifiers
 
-```
+```shell
 for file in contigs/*
 do
     contig=`basename $file .fna.gz`
@@ -97,7 +91,7 @@ Took about 1.5 minutes
 
 ### Step 4c: Cut out coding sequence
 
-```
+```shell
 time cat contigs.fna | seqkit subseq --bed kpc_cds.bed > kpc_cds_all.fna
 ```
 ```
@@ -114,7 +108,7 @@ sys	0m0.471s
 
 Trim stop codon and remove duplicate sequences for FUBAR analysis, then rename sequences to format suitable for downstream analysis
 
-```
+```shell
 cat kpc_cds_all.fna \
     | seqkit subseq -r 1:879 \
     | seqkit rmdup -s -D kpc.duplicate_list \
@@ -124,7 +118,7 @@ cat kpc_cds_all.fna \
 
 How many unique CDS sequences do we have from the starting 25,162?
 
-```
+```shell
 fgrep -c '>' kpc_cds.fna
 ```
 ```
@@ -135,7 +129,7 @@ fgrep -c '>' kpc_cds.fna
 
 Note that all sequences are closely related and the same length so we will treat the FASTA file as an alignment. We need a tree to perform selection tests with HyPhy.
 
-```
+```shell
 raxml-ng --search --msa-format FASTA --msa kpc_cds.fna --model GTR+I+G --redo
 ```
 
@@ -143,7 +137,7 @@ raxml-ng --search --msa-format FASTA --msa kpc_cds.fna --model GTR+I+G --redo
 
 __Need some background on FUBAR test__
 
-```
+```shell
 hyphy fubar --alignment kpc_cds.fna --tree kpc_cds.fna.raxml.bestTree | tee kpc_cds.fubar
 ```
 
