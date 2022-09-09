@@ -74,7 +74,9 @@ FROM `ncbi-pathogen-detect.pdbrowser.isolates`
 WHERE biosample_acc = 'SAMN16969890'
 ````
 
-### Isolates
+### `isolates`
+
+See our [documentation](https://www.ncbi.nlm.nih.gov/pathogens/docs/isolates_gcp/) for more details and examples.
 
 #### Find the AMR genes from an isolate of interest
 
@@ -134,4 +136,89 @@ AND
 ) = 0
 ````
 
-####
+### `microbigge`
+
+See our [documentation](https://www.ncbi.nlm.nih.gov/pathogens/docs/microbigge_gcp/) for more details and examples. Since we've already covered the basics we'll start out with some slightly more complicated queries for the `microbigge` table.
+
+#### Find the five most common AMR genes associated with quinolone resistance
+
+````sql
+SELECT element_symbol, subclass, count(*) num_found
+FROM `ncbi-pathogen-detect.pdbrowser.microbigge`
+WHERE subclass like '%QUINOLONE%'
+AND   subtype = 'AMR'
+GROUP BY element_symbol, subclass
+ORDER BY num_found DESC
+LIMIT 5
+````
+
+#### Find elements on contigs that have both blaKPC-2 and blaTEM-1 genes MicroBIGG-E at Google Cloud Platform TOC Main documentation page
+
+Here we join the `microbigge` table to get all the elements for each contig that is identified using a subquery that joins against itself... It's elephants all the way down.
+
+````sql
+SELECT
+    mb.contig_acc,
+    mb.element_symbol
+FROM
+    `ncbi-pathogen-detect.pdbrowser.microbigge` mb
+    JOIN ( SELECT DISTINCT
+            mb1.contig_acc
+        FROM
+            `ncbi-pathogen-detect.pdbrowser.microbigge` mb1
+            JOIN `ncbi-pathogen-detect.pdbrowser.microbigge` mb2 
+                ON mb1.element_symbol = 'blaTEM-1'
+                    AND mb1.contig_acc = mb2.contig_acc
+                    AND mb2.element_symbol = 'blaKPC-2') contigs 
+        ON contigs.contig_acc = mb.contig_acc
+ORDER BY
+    mb.contig_acc,
+    mb.start_on_contig
+````
+
+### Bonus round
+
+#### Find all clusters where >75% have a blaKPC
+
+````sql
+SELECT kpc_count.erd_group, round(kpc_count.num / erd_size.num * 100) as pct_with_kpc, erd_size.num as snp_cluster_size
+FROM
+  (SELECT i1.erd_group, count(*) num
+      FROM `ncbi-pathogen-detect.pdbrowser.isolates` i1
+      WHERE (
+        (SELECT COUNT(1)
+        FROM UNNEST(AMR_genotypes) AS AMR_genotypes
+        WHERE element LIKE 'blaKPC%'
+        ) >= 1
+      )
+      GROUP BY erd_group
+  ) kpc_count
+  LEFT JOIN
+    (SELECT erd_group, count(*) num
+      FROM `ncbi-pathogen-detect.pdbrowser.isolates`
+      GROUP BY erd_group
+    ) erd_size
+  ON kpc_count.erd_group = erd_size.erd_group
+WHERE
+  kpc_count.num / erd_size.num > 0.75
+ORDER BY
+  pct_with_kpc DESC, snp_cluster_size DESC
+````
+
+#### Join with the MicroBIGG-E table to find isolates that are carbapenem resistant but don't have a known carbapenem resistance gene or allele
+
+````sql
+SELECT isolates.target_acc,
+  ARRAY(select AS STRUCT antibiotic, phenotype from UNNEST(AST_phenotypes) WHERE  antibiotic LIKE "%penem") AST
+FROM `ncbi-pathogen-detect.pdbrowser.isolates` isolates
+LEFT JOIN `ncbi-pathogen-detect.pdbrowser.microbigge` microbigge
+  ON isolates.target_acc = microbigge.target_acc
+  AND microbigge.subclass = 'CARBAPENEM' -- Only carbapenem genes / point mutations
+WHERE
+  (SELECT count(1) FROM unnest(AST_phenotypes) AS ast
+    WHERE antibiotic like "%penem" AND phenotype = 'resistant') >= 1
+  AND isolates.amrfinderplus_version IS NOT NULL -- AMRFinderPlus was run on this target
+  AND isolates.asm_acc IS NOT NULL -- AMRFinderPlus results should be in MicroBIGG-E because assembly is public
+  AND microbigge.subclass IS NULL -- There are no rows in MicroBIGG-E with subclass = CARBAPENEM
+ORDER BY isolates.target_acc
+````
