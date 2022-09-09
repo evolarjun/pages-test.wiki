@@ -77,3 +77,27 @@ FROM `ncbi-pathogen-detect.pdbrowser.isolates`
 WHERE biosample_acc = 'SAMN08848639'
 ````
 
+Take a look at the complex fields `AMR_genotypes`, `stress_genotypes`, `virulence_types`, and `computed_types`. Note how they have multiple subfields and some have multiple rows for a single row in `isolates`.
+
+#### Find all Salmonella Newport isolates
+
+````sql
+SELECT target_acc, biosample_acc, erd_group, computed_types
+FROM `ncbi-pathogen-detect.pdbrowser.isolates`
+WHERE computed_types.serotype = 'Newport'
+AND taxgroup_name LIKE 'Salmonella%'
+````
+You should get around 32,434 isolates that were typed as Newport by SeqSero2. The number may vary because this is live data.
+
+#### Find the most common SNP clusters for Salmonella Newport isolates
+ The following query will select the 5 SNP clusters with the most isolates typed as Newport by SeqSero2. Now we're getting to slightly more complex SQL. Here we use the `GROUP BY` clause and `count()` function to count the numbers of rows.
+````sql
+SELECT erd_group, count(*) num_newport_isolates
+FROM `ncbi-pathogen-detect.pdbrowser.isolates`
+WHERE computed_types.serotype = 'Newport'
+    AND taxgroup_name LIKE 'Salmonella%'
+GROUP BY erd_group
+ORDER BY num_newport_isolates DESC
+LIMIT 5
+````
+
