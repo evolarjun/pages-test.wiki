@@ -14,7 +14,7 @@ The Pathogen Detection Isolates Browser is a table-based view of the over 1,000,
 
 We provide Isolates Browser data in two tables, `ncbi-pathogen-detect.pdbrowser.isolates` and `ncbi-pathogen-detect.pdbrowser.isolate_exceptions`. 
 
-The `ncbi-pathogen-detect.pdbrowser.isolates` (`isolates`) table contains information on all isolates that have been processed through the pipeline, while the `ncbi-pathogen-detect.pdbrowser.isolate_exceptions` (`isolate_exceptions`) provides information on isolates that entered the pipeline, but failed to process completely, usually because of failures in QC checks. 
+The `ncbi-pathogen-detect.pdbrowser.isolates` (`isolates`) table contains information on all isolates that have been processed through the pipeline, while the `ncbi-pathogen-detect.pdbrowser.isolate_exceptions` (`isolate_exceptions`) provides information on isolates that entered the pipeline, but failed to process cleanly, usually because of failures in QC checks.
 
 ## MicroBIGG-E (Microbial Browser for Identification of Genetic and Genomic Elements)
 
@@ -56,14 +56,22 @@ Compare to the web interfaces for the browsers.
 
 ### Isolate_exceptions
 
-Isolate exceptions only appear in the [Isolates Browser](https://www.ncbi.nlm.nih.gov/pathogens/isolates/) web interface when one of the search identifiers is included in the table. An example is [SAMD00174835](https://www.ncbi.nlm.nih.gov/pathogens/isolates/#SAMD00174835). Notice that the consequence is "Not clustered", which means it is still processed for AMR gene content, but because of the failure in wgMLST "Too few wgMLST loci found" it is not compared to other E. coli.
+Isolate exceptions only appear in the [Isolates Browser](https://www.ncbi.nlm.nih.gov/pathogens/isolates/) web interface when one of the search identifiers is included in the table. An example is [SAMN16969890](https://www.ncbi.nlm.nih.gov/pathogens/isolates/#SAMN16969890). Notice that the consequence is "Not submitted", which means it is still processed in our pipeline, but because the ANI (Average Nucleotide Identity) pipeline failed to map to the same taxon indicated by the submitter, the assembly was not submitted to GenBank.
 
-Try this query in the console and you can see the same information using BigQuery:
+Try this query in the console and you can see the same exception information using BigQuery:
 
 ````sql
 SELECT *
 FROM `ncbi-pathogen-detect.pdbrowser.isolate_exceptions`
-WHERE biosample_acc = 'SAMD00174835'
+WHERE biosample_acc = 'SAMN16969890'
+````
+
+And find out a little more using the `isolates` table.
+
+````sql
+SELECT taxgroup_name, isolate_identifiers, serovar, serotype, erd_group, computed_types
+FROM `ncbi-pathogen-detect.pdbrowser.isolates`
+WHERE biosample_acc = 'SAMN16969890'
 ````
 
 ### Isolates
@@ -91,7 +99,7 @@ You should get around 32,434 isolates that were typed as Newport by SeqSero2. Th
 
 #### Find the most common SNP clusters for Salmonella Newport isolates
 
-The following query will select the 5 SNP clusters with the most isolates typed as Newport by SeqSero2. Now we're getting to slightly more complex SQL. Here we use the `GROUP BY` clause and `count()` function to count the numbers of rows.
+The following query will select the 5 SNP clusters with the most isolates typed as Newport by SeqSero2. Now we're getting to slightly more complex SQL. Here we use the `GROUP BY` clause and `count()` function to count the numbers of rows. Also notice that we search the field `computed_types.serotype` to get at the contents of the subfield. 
 
 ````sql
 SELECT erd_group, count(*) num_newport_isolates
@@ -105,6 +113,25 @@ LIMIT 5
 
 You should see something like: <br />
 ![Salmonella Newport clusters](Project-1-newport_clusters.png)
+Note that the 2nd most common cluster is _null_. Those are isolates that did not cluster with other isolates in our system above the wgMLST thresholds.
 
+#### Find isolates that are carbapenem resistant but don't have a KPC or NDM beta-lactamase
 
+Here we search the complex fields `AST_phenotypes` and `AMR_genotypes` using the `UNNEST()` function and subqueries.
 
+````sql
+SELECT target_acc 
+FROM `ncbi-pathogen-detect.pdbrowser.isolates` isolates
+WHERE
+(SELECT COUNT(1)
+  FROM UNNEST(isolates.AST_phenotypes) 
+  WHERE antibiotic LIKE '%penem' AND phenotype = 'resistant'
+) >= 1
+AND
+(SELECT COUNT(1)
+  FROM UNNEST(isolates.AMR_genotypes)
+  WHERE element LIKE 'blaKPC%' OR element LIKE 'blaNDM%'
+) = 0
+````
+
+####
