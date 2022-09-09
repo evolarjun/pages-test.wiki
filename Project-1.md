@@ -1,5 +1,28 @@
 Project 1: Use BigQuery to search MicroBIGG-E and Isolates data
 ===============================================================
+<!-- Generated toc with https://ecotrust-canada.github.io/markdown-toc/ -->
+- [Introduction](#introduction)
+- [Background](#background)
+  * [Isolates Browser](#isolates-browser)
+  * [MicroBIGG-E (Microbial Browser for Identification of Genetic and Genomic Elements)](#microbigg-e--microbial-browser-for-identification-of-genetic-and-genomic-elements-)
+  * [BigQuery Cloud Console](#bigquery-cloud-console)
+- [Exercises](#exercises)
+  * [Exercise 1: Connect to BigQuery and examine tables](#exercise-1--connect-to-bigquery-and-examine-tables)
+  * [Exercises 2: Examine tables and compare to web interface](#exercises-2--examine-tables-and-compare-to-web-interface)
+    + [Isolate_exceptions](#isolate-exceptions)
+    + [`isolates`](#-isolates-)
+      - [Find the AMR genes from an isolate of interest](#find-the-amr-genes-from-an-isolate-of-interest)
+      - [Find all Salmonella Newport isolates](#find-all-salmonella-newport-isolates)
+      - [Find the most common SNP clusters for Salmonella Newport isolates](#find-the-most-common-snp-clusters-for-salmonella-newport-isolates)
+      - [Find isolates that are carbapenem resistant but don't have a KPC or NDM beta-lactamase](#find-isolates-that-are-carbapenem-resistant-but-don-t-have-a-kpc-or-ndm-beta-lactamase)
+    + [`microbigge`](#-microbigge-)
+      - [Find the five most common AMR genes associated with quinolone resistance](#find-the-five-most-common-amr-genes-associated-with-quinolone-resistance)
+      - [Find elements on contigs that have both blaKPC-2 and blaTEM-1 genes MicroBIGG-E at Google Cloud Platform TOC Main documentation page](#find-elements-on-contigs-that-have-both-blakpc-2-and-blatem-1-genes-microbigg-e-at-google-cloud-platform-toc-main-documentation-page)
+    + [Bonus round](#bonus-round)
+      - [Find all clusters where >75% have a blaKPC](#find-all-clusters-where--75--have-a-blakpc)
+      - [Join with the MicroBIGG-E table to find isolates that are carbapenem resistant but don't have a known carbapenem resistance gene or allele](#join-with-the-microbigg-e-table-to-find-isolates-that-are-carbapenem-resistant-but-don-t-have-a-known-carbapenem-resistance-gene-or-allele)
+
+## Introduction
 
 [BigQuery](https://cloud.google.com/bigquery/) is a distributed SQL-based database where NCBI Pathogen Detection provides direct access to the data behind the [Pathogen Detection Isolates Browser](https://www.ncbi.nlm.nih.gov/pathogens/isolates/) and [MicroBIGG-E](https://www.ncbi.nlm.nih.gov/pathogens/microbigge/). We have more details in the documentation for [Isolates Browser data at Google Cloud Platform](https://www.ncbi.nlm.nih.gov/pathogens/docs/isolates_gcp/) and [MicroBIGG-E data at Google Cloud Platform](https://www.ncbi.nlm.nih.gov/pathogens/docs/microbigge_gcp/).
 
