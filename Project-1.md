@@ -90,7 +90,9 @@ AND taxgroup_name LIKE 'Salmonella%'
 You should get around 32,434 isolates that were typed as Newport by SeqSero2. The number may vary because this is live data.
 
 #### Find the most common SNP clusters for Salmonella Newport isolates
- The following query will select the 5 SNP clusters with the most isolates typed as Newport by SeqSero2. Now we're getting to slightly more complex SQL. Here we use the `GROUP BY` clause and `count()` function to count the numbers of rows.
+
+The following query will select the 5 SNP clusters with the most isolates typed as Newport by SeqSero2. Now we're getting to slightly more complex SQL. Here we use the `GROUP BY` clause and `count()` function to count the numbers of rows.
+
 ````sql
 SELECT erd_group, count(*) num_newport_isolates
 FROM `ncbi-pathogen-detect.pdbrowser.isolates`
@@ -100,4 +102,9 @@ GROUP BY erd_group
 ORDER BY num_newport_isolates DESC
 LIMIT 5
 ````
+
+You should see something like: <br />
+![Salmonella Newport clusters](Project-1-newport_clusters.png)
+
+
 
