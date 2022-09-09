@@ -1,4 +1,16 @@
-ASM NGS 2022 Pre-conference workshop
+2022 ASM NGS Pre-conference workshop
+====================================
 
 This is the pre-conference workshop wiki where we'll take you through the projects used for the conference.
 
+__NEED DESCRIPTION OF WORKSHOP__
+
+
+Workshop organization
+- Part 1: SRA
+	+ Links to powerpoint
+	+ and/or projects
+- Part 2: NCBI Pathogen Detection
+	+ Background
+	+ Exercises
+		+ 
