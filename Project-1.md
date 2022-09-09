@@ -1,32 +1,12 @@
 Project 1: Use BigQuery to search MicroBIGG-E and Isolates data
 ===============================================================
 <!-- Generated toc with https://ecotrust-canada.github.io/markdown-toc/ -->
-- [Introduction](#introduction)
-- [Background](#background)
-  * [Isolates Browser](#isolates-browser)
-  * [MicroBIGG-E (Microbial Browser for Identification of Genetic and Genomic Elements)](#microbigg-e--microbial-browser-for-identification-of-genetic-and-genomic-elements-)
-  * [BigQuery Cloud Console](#bigquery-cloud-console)
-- [Exercises](#exercises)
-  * [Exercise 1: Connect to BigQuery and examine tables](#exercise-1--connect-to-bigquery-and-examine-tables)
-  * [Exercises 2: Examine tables and compare to web interface](#exercises-2--examine-tables-and-compare-to-web-interface)
-    + [Isolate_exceptions](#isolate-exceptions)
-    + [`isolates`](#-isolates-)
-      - [Find the AMR genes from an isolate of interest](#find-the-amr-genes-from-an-isolate-of-interest)
-      - [Find all Salmonella Newport isolates](#find-all-salmonella-newport-isolates)
-      - [Find the most common SNP clusters for Salmonella Newport isolates](#find-the-most-common-snp-clusters-for-salmonella-newport-isolates)
-      - [Find isolates that are carbapenem resistant but don't have a KPC or NDM beta-lactamase](#find-isolates-that-are-carbapenem-resistant-but-don-t-have-a-kpc-or-ndm-beta-lactamase)
-    + [`microbigge`](#-microbigge-)
-      - [Find the five most common AMR genes associated with quinolone resistance](#find-the-five-most-common-amr-genes-associated-with-quinolone-resistance)
-      - [Find elements on contigs that have both blaKPC-2 and blaTEM-1 genes MicroBIGG-E at Google Cloud Platform TOC Main documentation page](#find-elements-on-contigs-that-have-both-blakpc-2-and-blatem-1-genes-microbigg-e-at-google-cloud-platform-toc-main-documentation-page)
-    + [Bonus round](#bonus-round)
-      - [Find all clusters where >75% have a blaKPC](#find-all-clusters-where--75--have-a-blakpc)
-      - [Join with the MicroBIGG-E table to find isolates that are carbapenem resistant but don't have a known carbapenem resistance gene or allele](#join-with-the-microbigg-e-table-to-find-isolates-that-are-carbapenem-resistant-but-don-t-have-a-known-carbapenem-resistance-gene-or-allele)
 
 ## Introduction
 
 [BigQuery](https://cloud.google.com/bigquery/) is a distributed SQL-based database where NCBI Pathogen Detection provides direct access to the data behind the [Pathogen Detection Isolates Browser](https://www.ncbi.nlm.nih.gov/pathogens/isolates/) and [MicroBIGG-E](https://www.ncbi.nlm.nih.gov/pathogens/microbigge/). We have more details in the documentation for [Isolates Browser data at Google Cloud Platform](https://www.ncbi.nlm.nih.gov/pathogens/docs/isolates_gcp/) and [MicroBIGG-E data at Google Cloud Platform](https://www.ncbi.nlm.nih.gov/pathogens/docs/microbigge_gcp/).
 
-For this project we will use the [BigQuery console](https://console.cloud.google.com/bigquery?project=ncbi-asm-ngs-workshop) to run queries and examine output, in [Project 2](Project-2) we'll use the [`bq` command-line tool](link dead for now) __FIX LINK__ which is another way of querying the BigQuery database. 
+For this project we will use the [BigQuery console](https://console.cloud.google.com/bigquery?project=ncbi-asm-ngs-workshop) to run queries and examine output, in [Project 2](Project-2) we'll use the [`bq` command-line tool](https://cloud.google.com/bigquery/docs/bq-command-line-tool) which is another way of querying the BigQuery database. 
 
 Note that BigQuery charges by amount of data processed, so under normal (non-workshop) circumstances you will be responsible for covering any charges for data access using BigQuery. Google provides for 1 Tb of free processing per month and for most purposes that should be more than enough. Even if you were over that limit a full table scan of our largest MicroBIGG-E table should cost under $2.00, and the queries shown below will cost well under that.
 
