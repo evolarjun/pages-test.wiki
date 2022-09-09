@@ -30,13 +30,13 @@ Google provides the [BigQuery cloud console](https://cloud.google.com/bigquery/d
 
 Go to the [BigQuery console](https://console.cloud.google.com/bigquery?project=ncbi-asm-ngs-workshop) and pin the project.
 
-First click __+ ADD DATA__
+First click __+ ADD DATA__<br />
 ![Click + ADD DATA](Project-1-add_data.png)
 
-Then mouse over __Pin a Project__ and click __Enter project name__
+Then mouse over __Pin a Project__ and click __Enter project name__ <br />
 ![Click Enter project name](Project-1-Enter_project_name.png)
 
-And fill in `ncbi-pathogen-detect`
+And fill in `ncbi-pathogen-detect` <br />
 ![Fill in ncbi-pathogen-detect](Project-1-ncbi-pathogen-detect.png)
 
 Click the triangles and take a look at the tables using the interface. 
@@ -52,6 +52,7 @@ Compare to the web interfaces for the browsers.
 - Isolates Exceptions: <https://www.ncbi.nlm.nih.gov/pathogens/isolates>
 	- Only shown when you search for an isolate that has an error (e.g., SAMN15546614)
 - Isolates Browser: <https://www.ncbi.nlm.nih.gov/pathogens/isolates>
+- MicroBIGG-E: <https://www.ncbi.nlm.nih.gov/pathogens/microbigge>
 
 
 ````sql
