@@ -18,6 +18,7 @@ cd ~/project4
 ```
 
 ### Step 1b: Use BigQuery to get a list of contigs with KPC genes
+
 ```shell
 bq query --use_legacy_sql=false --max_rows 50000 '
 SELECT contig_acc, contig_url, start_on_contig, end_on_contig, strand, element_symbol
@@ -38,14 +39,16 @@ head 293aa_kpc_contigs.out
 +----------------------+----------------------------------------------------------------------------------------------+-----------------+---------------+--------+----------------+
 |      contig_acc      |                                          contig_url                                          | start_on_contig | end_on_contig | strand | element_symbol |
 +----------------------+----------------------------------------------------------------------------------------------+-----------------+---------------+--------+----------------+
-| ABHYDV010000138.1    | gs://ncbi-pathogen-assemblies/Klebsiella/1391/303/ABHYDV010000138.1.fna.gz                   |            7625 |          8506 | +      | blaKPC-3       |
-| ABHXWB010000147.1    | gs://ncbi-pathogen-assemblies/Escherichia_coli_Shigella/1391/899/ABHXWB010000147.1.fna.gz    |             780 |          1661 | +      | blaKPC-3       |
-| ABHXOB010000044.1    | gs://ncbi-pathogen-assemblies/Klebsiella/1392/629/ABHXOB010000044.1.fna.gz                   |            7759 |          8640 | +      | blaKPC-3       |
-| ABHXOB010000093.1    | gs://ncbi-pathogen-assemblies/Klebsiella/1392/629/ABHXOB010000093.1.fna.gz                   |           12108 |         12989 | +      | blaKPC-3       |
-| NZ_JAMPTY010000024.1 | gs://ncbi-pathogen-assemblies/Klebsiella/1327/241/NZ_JAMPTY010000024.1.fna.gz                |           41292 |         42173 | +      | blaKPC-2       |
-| NZ_JANVCW010000005.1 | gs://ncbi-pathogen-assemblies/Klebsiella/1409/664/NZ_JANVCW010000005.1.fna.gz                |           77234 |         78115 | +      | blaKPC-2       |
-| ABHYHV010000214.1    | gs://ncbi-pathogen-assemblies/Pseudomonas_aeruginosa/1391/196/ABHYHV010000214.1.fna.gz       |             356 |          1237 | +      | blaKPC-2       |
+| DAGJCA010000251.1    | gs://ncbi-pathogen-assemblies/Klebsiella/858/709/DAGJCA010000251.1.fna.gz                    |             152 |          1033 | +      | blaKPC         |
+| DAGFMJ010000187.1    | gs://ncbi-pathogen-assemblies/Klebsiella/874/735/DAGFMJ010000187.1.fna.gz                    |             308 |          1189 | +      | blaKPC         |
+| DAGAHK010000102.1    | gs://ncbi-pathogen-assemblies/Klebsiella/1019/705/DAGAHK010000102.1.fna.gz                   |           10658 |         11539 | +      | blaKPC         |
+| DAFWJT010000348.1    | gs://ncbi-pathogen-assemblies/Klebsiella/1141/057/DAFWJT010000348.1.fna.gz                   |             165 |          1046 | +      | blaKPC         |
+| DAJACB010000057.1    | gs://ncbi-pathogen-assemblies/Escherichia_coli_Shigella/1386/299/DAJACB010000057.1.fna.gz    |            7204 |          8085 | +      | blaKPC-3       |
+| NZ_KL407350.1        | gs://ncbi-pathogen-assemblies/Klebsiella/33/733/NZ_KL407350.1.fna.gz                         |           26561 |         27442 | +      | blaKPC-3       |
+| NZ_LAKK01000012.1    | gs://ncbi-pathogen-assemblies/Klebsiella/66/427/NZ_LAKK01000012.1.fna.gz                     |         3087593 |       3088474 | +      | blaKPC-3       |
 ```
+
+We'll use the fact that the `contig_acc` matches the filename in the contig_url in [Step 3a]().
 
 ### Step 1c: How many contigs are we looking at?
 
@@ -71,55 +74,60 @@ time fgrep 'gs://' 293aa_kpc_contigs.out | awk '{print $4}' | gsutil -m cp -I co
 
 ```
 ...
-- [25.2k/25.2k files][323.6 MiB/323.6 MiB] 100% Done 560.4 KiB/s ETA 00:00:00
-Operation completed over 25.2k objects/323.6 MiB.
-
-real	22m24.361s
-user	7m37.503s
-sys	1m12.552s
+| [25.8k/25.8k files][329.7 MiB/329.8 MiB]  99% Done 108.2 KiB/s ETA 00:00:01
+real		23m16.870s
+user		7m57.187s
+sys		1m15.007s
 ```
 
 ## Step 3: Cut out coding sequences
 
-Because this is a large number of sequences there are some performance considerations. We'll use seqkit here because we're using it for many other steps in the process and it is fairly fast for what it does. Writing a custom script that can run this process in a highly parallel manner could speed things up considerably.
+### Step 3a: Reformat FASTA contig identifiers and combine to one file
 
-### Step 3a: Create BED file of coordinates we want to cut out
-```shell
-fgrep 'gs://' 293aa_kpc_contigs.out | awk '{print $2"\t"$6-1"\t"$8"\t"$12"\t1\t"$10}' > kpc_cds.bed
-```
-
-### Step 4b: Reformat FASTA contig identifiers
+Here we change the FASTA identifiers to match the `contig_acc` field in the results of the query instead of the complex FASTA identifiers used by NCBI FASTA files. This will facilitate downstream processing. Remember in [Step 1b](#step-1b-use-bigquery-to-get-a-list-of-contigs-with-kpc-genes) we noticed that contig names match the filenames. We'll use that fact below.
 
 ```shell
-for file in contigs/*
+time for file in contigs/*
 do
     contig=`basename $file .fna.gz`
     zcat $file | sed "s/^>.*/>$contig/"
 done > contigs.fna
 ```
-Took about 1.5 minutes
+```
+real		1m43.022s
+user		1m27.560s
+sys		0m48.109s
+```
 
-### Step 4c: Cut out coding sequence
+### Step 3b: Create BED file of coordinates we want to cut out
+
+[BED files](https://en.wikipedia.org/wiki/BED_(file_format)) are in the tab-delimited format <contig> <start> <stop> <score> <orientation>, so we're converting our SQL output to that format. Note that the BED files use the "half-open zero-based" coordinate system popularized by the [UCSC genome browsers](https://genome.ucsc.edu/) so we need to get the coordinates in that format by subtracting 1 from the start coordinate.
+
+```shell
+fgrep 'gs://' 293aa_kpc_contigs.out | awk '{print $2"\t"$6-1"\t"$8"\t"$12"\t1\t"$10}' > kpc_cds.bed
+```
+
+### Step 3c: Cut out coding sequence
 
 ```shell
 time cat contigs.fna | seqkit subseq --bed kpc_cds.bed > kpc_cds_all.fna
 ```
 ```
 [INFO] read BED file ...
-[INFO] 25162 BED features loaded
+[INFO] 25845 BED features loaded
 
-real	0m0.820s
-user	0m0.500s
-sys	0m0.471s
+real		0m0.923s
+user		0m0.495s
+sys		0m0.559s
 ```
 
-## Step 5: Prepare sequences for selection analysis
+## Step 4: Prepare sequences for selection analysis
 
 
 Trim stop codon and remove duplicate sequences for FUBAR analysis, then rename sequences to format suitable for downstream analysis
 
 ```shell
-cat kpc_cds_all.fna \
+\cat kpc_cds_all.fna \
     | seqkit subseq -r 1:879 \
     | seqkit rmdup -s -D kpc.duplicate_list \
     | perl -pe 's/>(.*)_.*(blaKPC.*)/>$2_$1/' \
@@ -131,13 +139,14 @@ How many unique CDS sequences do we have from the starting 25,162?
 ```shell
 fgrep -c '>' kpc_cds.fna
 ```
+
 ```
-60
+141
 ```
 
-## Step 6: Use RAxML to infer a tree
+## Step 5: Use RAxML to infer a tree
 
-Note that all sequences are closely related and the same length so we will treat the FASTA file as an alignment. We need a tree to perform selection tests with HyPhy.
+Note that all sequences are closely related and the same length so we will treat the FASTA file as an alignment. We need a tree to perform the FUBAR selection test below with HyPhy.
 
 ```shell
 raxml-ng --search --msa-format FASTA --msa kpc_cds.fna --model GTR+I+G --redo
@@ -145,7 +154,10 @@ raxml-ng --search --msa-format FASTA --msa kpc_cds.fna --model GTR+I+G --redo
 
 ### Step 6: Run FUBAR test with HyPhy
 
-__Need some background on FUBAR test__
+We're going to use [HyPhy](http://hyphy.org/) to perform the [FUBAR](http://www.hyphy.org/w/index.php/FUBAR) (Fast, Unconstrained Bayesian AppRoximation for Inferring Selection) test of [Murrell et al. 2013](http://dx.doi.org/10.1093/molbev/mst030). In addition to running from the command-line as seen below there is a web server for HyPhy at <https://datamonkey.org> and a [GUI interface](http://hyphy.org) to run HyPhy on your own machine. 
+
+__Need some additional background on FUBAR test__
+
 
 ```shell
 hyphy fubar --alignment kpc_cds.fna --tree kpc_cds.fna.raxml.bestTree | tee kpc_cds.fubar
@@ -160,12 +172,15 @@ hyphy fubar --alignment kpc_cds.fna --tree kpc_cds.fna.raxml.bestTree | tee kpc_
 ### Tabulating site-level results
 |     Codon      |   Partition    |     alpha      |      beta      |Posterior prob for positive selection|
 |:--------------:|:--------------:|:--------------:|:--------------:|:-----------------------------------:|
-|      239       |       1        |        3.090   |       26.278   |       Pos. posterior = 0.9417       |
+|      212       |       1        |        0.708   |        6.537   |       Pos. posterior = 0.9126       |
+|      239       |       1        |        1.100   |        7.172   |       Pos. posterior = 0.9228       |
 ----
-## FUBAR inferred 1 sites subject to diversifying positive selection at posterior probability >= 0.9
-Of these,  0.06 are expected to be false positives (95% confidence interval of 0-1 )
+## FUBAR inferred 2 sites subject to diversifying positive selection at posterior probability >= 0.9
+Of these,  0.16 are expected to be false positives (95% confidence interval of 0-1 )
 
 ```
+
+Note that for a more expansive view of the results of the FUBAR tests you can upload the 
 
 ## Discussion
 
