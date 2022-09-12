@@ -13,8 +13,8 @@ Here we look at all the 293-aa blaKPC genes in MicroBIGG-E to see if we can find
 ### Step 1a: Create a working directory for this project
 
 ```shell
-mkdir -p ~/project5
-cd ~/project5
+mkdir -p ~/project4
+cd ~/project4
 ```
 
 ### Step 1b: Use BigQuery to get a list of contigs with KPC genes
@@ -24,7 +24,7 @@ SELECT contig_acc, contig_url, start_on_contig, end_on_contig, strand, element_s
 FROM `ncbi-pathogen-detect.pdbrowser.microbigge`
 WHERE element_symbol LIKE "blaKPC%"
 AND element_length = 293
-AND amr_method IN ("EXACTX", "EXACTP", "ALLELEX", "ALLELEP")
+AND amr_method IN ("EXACTX", "EXACTP", "ALLELEX", "ALLELEP", "BLASTX", "BLASTP")
 ' > 293aa_kpc_contigs.out
 ```
 
@@ -53,13 +53,13 @@ head 293aa_kpc_contigs.out
 wc -l 293aa_kpc_contigs.out
 ```
 ```
-25052 293aa_kpc_contigs.out
+25849 293aa_kpc_contigs.out
 ```
 
 Number of lines minus the header and footer 
-25052 - 4 = 25048 contigs
+25,849 - 4 = 25,845 contigs
 
-It's a large number so we have to worry a little about performance.
+It's a large number so we have to worry a little about performance. Note that for much larger numbers other approaches such as Google Cloud Dataproc or Kubernetes clusters can be used to perform the following steps in parallel.
 
 ### Step 2: Copy contig sequences from Google Storage bucket
 
