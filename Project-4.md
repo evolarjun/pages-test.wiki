@@ -1,11 +1,21 @@
-# Project 4
+# Project 4: Selection analysis on 293-aa blaKPC genes
+
+## Background
+
+BlaKPC is an important resistance gene to carbapenemases which are a family of beta-lactamases that are usually used as the last-line of defense to highly resistant organisms.  
+The most common blaKPC allele is blaKPC-2, which is a 293 amino acid protein that we find in about 17,000 isolates in the Pathogen Detection system.
+Insertions near the Omega loop are known to affect substrate binding and phenotype, but to our knowledge publications have not come out investigating positive selection on amino-acid substitutions in blaKPC.
+Here we look at all the 293-aa blaKPC genes in MicroBIGG-E to see if we can find sites under positive selection in this enzyme.
+
 
 ## Step 1: Get a list of contigs with sequences of interest
 
 ### Step 1a: Create a working directory for this project
 
-    mkdir -p ~/project5
-    cd ~/project5
+```shell
+mkdir -p ~/project5
+cd ~/project5
+```
 
 ### Step 1b: Use BigQuery to get a list of contigs with KPC genes
 ```shell
@@ -157,4 +167,12 @@ Of these,  0.06 are expected to be false positives (95% confidence interval of 0
 
 ```
 
+## Discussion
+
+We ran this analysis with all 25,000 contigs containing 293-aa blaKPC genes and the slowest step was grabbing and copying the sequences from the google storage bucket which took about 22 minutes for 25,000 sequences. 
+
+[Galdadas et al. 2018](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6110804/) investigates the structure of blaKPC-2 blaKPC-2 and look at important residues, we see that position 239 occurs immediately next to the conserved disulfide bond position 238 and is close to the binding pocket.  
+
+
+If we wanted to do something similar with a larger set of contigs, say those that contain blaTEM genes (~193,000 contigs) you might want to use a Kubernetes cluster or Google Cloud Dataproc to extract the coding sequences in parallel and deduplicate them. 
 
