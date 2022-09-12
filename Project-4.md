@@ -48,13 +48,14 @@ head 293aa_kpc_contigs.out
 | NZ_LAKK01000012.1    | gs://ncbi-pathogen-assemblies/Klebsiella/66/427/NZ_LAKK01000012.1.fna.gz                     |         3087593 |       3088474 | +      | blaKPC-3       |
 ```
 
-We'll use the fact that the `contig_acc` matches the filename in the contig_url in [Step 3a]().
+We'll use the fact that the `contig_acc` matches the filename in the contig_url in [Step 3](#step-3-cut-out-coding-sequences) below.
 
 ### Step 1c: How many contigs are we looking at?
 
 ```shell
 wc -l 293aa_kpc_contigs.out
 ```
+
 ```
 25849 293aa_kpc_contigs.out
 ```
@@ -64,13 +65,19 @@ Number of lines minus the header and footer
 
 It's a large number so we have to worry a little about performance. Note that for much larger numbers other approaches such as Google Cloud Dataproc or Kubernetes clusters can be used to perform the following steps in parallel.
 
-### Step 2: Copy contig sequences from Google Storage bucket
+## Step 2: Copy contig sequences from Google Storage bucket
+
+### Step 2a: Download a subset of the sequences
+
+In the interests of exercise time we'll just grab 10% of the contigs using the `head -n 250` to select the first 250. To get all 25,845 you would remove `| head -250` from the commandline.
 
 ```shell
 mkdir contigs
 # copy the contig sequences from GS bucket
-time fgrep 'gs://' 293aa_kpc_contigs.out | awk '{print $4}' | gsutil -m cp -I contigs
+time fgrep 'gs://' 293aa_kpc_contigs.out | awk '{print $4}' | head -n 250 | gsutil -m cp -I contigs
 ```
+
+This should take a few tens of seconds, but if you remove the `shuf -n 250` to get all 25,800 it should take about 25 minutes. For even larger numbers of contigs an approach using [Cloud Dataproc](https://cloud.google.com/dataproc/), [Google Batch](https://cloud.google.com/batch/), or [Kubernetes](https://cloud.google.com/kubernetes-engine/) clusters could speed things up.
 
 ```
 ...
@@ -78,6 +85,23 @@ time fgrep 'gs://' 293aa_kpc_contigs.out | awk '{print $4}' | gsutil -m cp -I co
 real		23m16.870s
 user		7m57.187s
 sys		1m15.007s
+```
+
+### Step 2b: 
+
+To save time we've already performed the above step and put it into the bucket `gs://pd-asm-ngs-2022`. The commands below will copy the tarball from that google storage bucket and untar the files
+
+```shell
+gsutil cp gs://pd-asm-ngs-2022/project4/contigs.tar .
+tar xf contigs.tar
+```
+
+Double check that you got all 25778 files
+```shell
+ls contigs | wc -l
+```
+```
+25778
 ```
 
 ## Step 3: Cut out coding sequences
@@ -112,6 +136,7 @@ fgrep 'gs://' 293aa_kpc_contigs.out | awk '{print $2"\t"$6-1"\t"$8"\t"$12"\t1\t"
 ```shell
 time cat contigs.fna | seqkit subseq --bed kpc_cds.bed > kpc_cds_all.fna
 ```
+
 ```
 [INFO] read BED file ...
 [INFO] 25845 BED features loaded
@@ -180,14 +205,14 @@ Of these,  0.16 are expected to be false positives (95% confidence interval of 0
 
 ```
 
-Note that for a more expansive view of the results of the FUBAR tests you can upload the 
+For a more expansive and prettier view of the results of the FUBAR tests you can upload the `kpc_cds.fna.FUBAR.json` created by our run of `hyphy` to <http://vision.hyphy.org/FUBAR>. There are, of course, other tests you might also try such as the Fixed Effects Likelihood test (FEL) e.g.:
+
+```shell
+hyphy fel --alignment kpc_cds.fna --tree kpc_cds.fna.raxml.bestTree | tee kpc_cds.fel
+```
 
 ## Discussion
 
-We ran this analysis with all 25,000 contigs containing 293-aa blaKPC genes and the slowest step was grabbing and copying the sequences from the google storage bucket which took about 22 minutes for 25,000 sequences. 
-
 [Galdadas et al. 2018](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6110804/) investigates the structure of blaKPC-2 blaKPC-2 and look at important residues, we see that position 239 occurs immediately next to the conserved disulfide bond position 238 and is close to the binding pocket.  
 
-
-If we wanted to do something similar with a larger set of contigs, say those that contain blaTEM genes (~193,000 contigs) you might want to use a Kubernetes cluster or Google Cloud Dataproc to extract the coding sequences in parallel and deduplicate them. 
-
+We ran this analysis with all 25,000 contigs containing 293-aa blaKPC genes and the slowest step is grabbing and copying the sequences from the google storage bucket which took about 22 minutes for 25,000 sequences. If we wanted to do something similar with a larger set of contigs, say those that contain blaTEM genes (~193,000 contigs) you might want to use a Kubernetes cluster or Google Cloud Dataproc to extract the coding sequences in parallel and deduplicate them. 
